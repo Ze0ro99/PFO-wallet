@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { isPiPublicKey, getPiHorizonBase, normalizeWalletSummary } from "../lib/pi-horizon.mjs";
 import { WALLET_POLICY } from "../lib/domain.mjs";
 const address="G"+"A".repeat(55);
@@ -38,4 +39,11 @@ test("wallet summary fails closed on malformed account or network",()=>{
 test("isolated wallet portal never signs, sends or mutates entitlements",()=>{
  assert.equal(WALLET_POLICY.paymentExecution,false);assert.equal(WALLET_POLICY.walletSigning,false);
  assert.equal(WALLET_POLICY.outgoingTransfers,false);assert.equal(WALLET_POLICY.entitlementMutation,false);assert.equal(WALLET_POLICY.pfoSettlement,false);
+});
+test("read-only wallet endpoint accepts a POST body and disables all caching",()=>{
+ const route=readFileSync(new URL("../app/api/wallet/summary/route.ts",import.meta.url),"utf8");
+ assert.ok(route.includes("export async function POST"));
+ assert.ok(route.includes("await request.json()"));
+ assert.ok(route.includes('Cache-Control": "private, no-store"'));
+ assert.ok(!route.includes("searchParams.get(\\"address\\")"));
 });
