@@ -9,10 +9,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ status: "invalid", error: "A valid JSON request body is required." }, { status: 400, headers: { "Cache-Control": "private, no-store" } });
   }
   const body = input && typeof input === "object" ? input as Record<string, unknown> : {};
-  const network = body.network;
+  const network = body.network === "mainnet" || body.network === "testnet" ? body.network : null;
   const address = typeof body.address === "string" ? body.address.trim() : "";
   if (!isPiPublicKey(address)) {
     return NextResponse.json({ status: "invalid", error: "Enter a valid Pi public account address (G…); private keys and passphrases are never accepted." }, { status: 400, headers: { "Cache-Control": "private, no-store" } });
+  }
+  if (network === null) {
+    return NextResponse.json({ status: "invalid", error: "Select Mainnet or Testnet explicitly." }, { status: 400, headers: { "Cache-Control": "private, no-store" } });
   }
   const base = getPiHorizonBase(network, process.env);
   if (!base) {
