@@ -1,5 +1,2 @@
-import ResearchWorkspace from '@/components/ResearchWorkspace';
-
-export default function HomePage() {
-  return <ResearchWorkspace />;
-}
+import WalletWorkspace from "@/components/WalletWorkspace";
+export default function Home(){return <WalletWorkspace/>;}
