@@ -16,8 +16,11 @@ export default function WalletWorkspace(){
   async function lookup(event:React.FormEvent<HTMLFormElement>){
     event.preventDefault();setLoading(true);setError("");setResult(null);
     try{
-      const query=new URLSearchParams({network,address:address.trim()});
-      const response=await fetch("/api/wallet/summary?"+query.toString(),{cache:"no-store",signal:AbortSignal.timeout(9000)});
+      const response=await fetch("/api/wallet/summary",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({network,address:address.trim()}),
+        cache:"no-store",signal:AbortSignal.timeout(9000)
+      });
       const payload=await response.json() as Result;
       if(!response.ok)throw new Error("error" in payload?payload.error:"The selected Pi Horizon request failed.");
       setResult(payload);
@@ -31,7 +34,7 @@ export default function WalletWorkspace(){
     <section className="card">
       <p>READ-ONLY PI ACCOUNT OBSERVER</p><h1>PFO Wallet</h1>
       <p>Inspect a public Pi account and its recent native-asset operations. This workspace does not sign, send, charge, transfer, alter entitlements, or access private keys.</p>
-      <div className="wallet-notice"><strong>Public ledger lookup only</strong><span>Pi Browser authentication, private payment history and PFO/PFOs balances are not connected in this isolated portal. No address is stored after the request.</span></div>
+      <div className="wallet-notice"><strong>Public ledger lookup only</strong><span>Pi Browser authentication, private payment history and PFO/PFOs balances are not connected in this isolated portal. The app does not write the address to browser storage or its database; Vercel may process request metadata under its platform logging policy.</span></div>
       <form className="wallet-form" onSubmit={lookup}>
         <label>Network<select value={network} onChange={e=>setNetwork(e.target.value as "mainnet"|"testnet")}><option value="mainnet">Pi Mainnet</option><option value="testnet">Pi Testnet</option></select></label>
         <label>Public Pi account address<input value={address} onChange={e=>setAddress(e.target.value)} placeholder="G… (public address only)" autoComplete="off" spellCheck={false}/></label>
