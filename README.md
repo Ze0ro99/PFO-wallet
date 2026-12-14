@@ -1,18 +1,33 @@
 # PFO Wallet
 
-A focused wallet portal for Pi-authenticated owners. It displays verified Pi subscription receipts and read-only internal PFO/PFOs accounting. It does not custody keys, sign transactions, transfer funds or modify past payments.
+A standalone PFO Wallet workspace for Foresight Paths. The portal now loads the official Pi JavaScript SDK and supports Pi Browser authentication using the `username` and `wallet_address` scopes. After consent, it can inspect the returned public wallet address against the explicitly selected Pi Horizon network.
 
-## Scope
-- Pi-authenticated account context
-- Private payment and entitlement history (server-authorized only)
-- Separate PFO and PFOs point balances
-- Receipt provenance and audit export
-- Explicit Mainnet/Testnet endpoint selection
+## Current capabilities
 
-## Network isolation
-The portal has separate `PI_MAINNET_API_BASE_URL` and `PI_TESTNET_API_BASE_URL` settings. Selecting one network never falls back to the other. No cross-network copying of user, payment, entitlement, wallet or ledger rows is permitted.
+- Official Pi SDK v2 initialization and Pi Browser account authentication.
+- Public Pi account inspection: native Pi balance, account sequence, subentries, last modified ledger and up to ten recent operations.
+- Explicit Mainnet/Testnet selection with hostname allow-listing and no cross-network fallback.
+- Responsive wallet workspace using the Foresight cyan/violet visual language.
+- Separate PFO and PFOs presentation; internal point balances are not fabricated and remain marked as pending the authenticated points-ledger integration.
+
+## Critical security boundaries
+
+This is a read-only account workspace, not a replacement for the Pi Wallet. It never requests a passphrase, private key or seed; never signs or sends transactions; never calls A2U; and never changes subscriptions, entitlements or PFO/PFOs balances. Pi Browser authentication is used for user-consented presentation of the public wallet address. No access token or wallet credential is sent to this portal's account-inspection endpoint.
+
+Private payment history and internal point balances are not shown until a separate server-side identity verification and row-level authorization integration is reviewed. Pi remains the payment/settlement asset; PFO and PFOs remain separate internal accounting units under the project's existing policy.
+
+## Configuration
+
+Copy `.env.example` to `.env.local`.
+
+- Pi Sandbox/Testnet build: `NEXT_PUBLIC_PORTAL_NETWORK=testnet` and `NEXT_PUBLIC_PI_SDK_SANDBOX=true`.
+- Production Pi app build: `NEXT_PUBLIC_PORTAL_NETWORK=mainnet` and `NEXT_PUBLIC_PI_SDK_SANDBOX=false`.
+- Keep Mainnet and Testnet Horizon origins fixed to the official hostnames shown in `.env.example`.
+
+The public Pi SDK script is loaded from `https://sdk.minepi.com/pi-sdk.js`. Authentication requires Pi Browser and an app URL registered in the Pi Developer Portal.
 
 ## Local development
+
 ```bash
 npm install
 npm test
@@ -20,7 +35,4 @@ npm run lint
 npm run build
 ```
 
-Copy `.env.example` to `.env.local` and provide only approved server-side values. No private key or Pi Wallet seed belongs in this repository.
-
-## Safety status
-This is the isolated portal foundation. Features requiring user authorization, security review, Pi policy approval or a live provider contract remain disabled until their acceptance tests pass.
+Use separate Sandbox and Production app registrations/URLs. Do not place any wallet secret or Server API Key in frontend variables.
