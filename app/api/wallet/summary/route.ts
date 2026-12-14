@@ -3,9 +3,14 @@ import { getPiHorizonBase, isPiPublicKey, normalizeWalletSummary } from "@/lib/p
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 10;
-export async function GET(request: NextRequest) {
-  const network = request.nextUrl.searchParams.get("network");
-  const address = (request.nextUrl.searchParams.get("address") ?? "").trim();
+export async function POST(request: NextRequest) {
+  let input: unknown;
+  try { input = await request.json(); } catch {
+    return NextResponse.json({ status: "invalid", error: "A valid JSON request body is required." }, { status: 400, headers: { "Cache-Control": "private, no-store" } });
+  }
+  const body = input && typeof input === "object" ? input as Record<string, unknown> : {};
+  const network = body.network;
+  const address = typeof body.address === "string" ? body.address.trim() : "";
   if (!isPiPublicKey(address)) {
     return NextResponse.json({ status: "invalid", error: "Enter a valid Pi public account address (G…); private keys and passphrases are never accepted." }, { status: 400, headers: { "Cache-Control": "private, no-store" } });
   }
