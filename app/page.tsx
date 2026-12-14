@@ -1,3 +1,2 @@
-import { PORTAL } from "@/lib/portal-contract.mjs";
-const features = ["Pi-authenticated account context","Private payment and entitlement history (server-authorized only)","Separate PFO and PFOs point balances","Receipt provenance and audit export","Explicit Mainnet/Testnet endpoint selection"];
-export default function Home() { return <main className="page"><div className="top">FORESIGHT PATHS · PORTAL / {PORTAL.id.toUpperCase()}</div><section className="card"><p>INDEPENDENT PRODUCT WORKSPACE</p><h1>PFO Wallet</h1><p>Private Pi account view and internal PFO/PFOs accounting</p><div className="grid">{features.map((item) => <div className="item" key={item}>{item}</div>)}</div><p style={{marginTop:28}}>Live features are enabled only after the relevant data contracts, authentication, network isolation and acceptance tests are verified. This starter does not access or change payment history.</p></section></main>; }
+import WalletWorkspace from "@/components/WalletWorkspace";
+export default function Home(){return <WalletWorkspace/>;}
