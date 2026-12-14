@@ -1,6 +1,6 @@
 # PFO Wallet
 
-A standalone PFO Wallet workspace for Foresight Paths. The portal now loads the official Pi JavaScript SDK and supports Pi Browser authentication using the `username` and `wallet_address` scopes. After consent, it can inspect the returned public wallet address against the explicitly selected Pi Horizon network.
+A standalone PFO Wallet workspace for Foresight Paths. The portal loads the official Pi JavaScript SDK and supports Pi Browser authentication using the `username` and `wallet_address` scopes. After consent, it can inspect the returned public wallet address against the explicitly selected Pi Horizon network.
 
 ## Current capabilities
 
@@ -20,11 +20,11 @@ Private payment history and internal point balances are not shown until a separa
 
 Copy `.env.example` to `.env.local`.
 
-- Pi Sandbox/Testnet build: `NEXT_PUBLIC_PORTAL_NETWORK=testnet` and `NEXT_PUBLIC_PI_SDK_SANDBOX=true`.
-- Production Pi app build: `NEXT_PUBLIC_PORTAL_NETWORK=mainnet` and `NEXT_PUBLIC_PI_SDK_SANDBOX=false`.
-- Keep Mainnet and Testnet Horizon origins fixed to the official hostnames shown in `.env.example`.
+- Direct Pi Testnet app: `NEXT_PUBLIC_PORTAL_NETWORK=testnet` and `NEXT_PUBLIC_PI_SDK_SANDBOX=false`.
+- Mainnet app: `NEXT_PUBLIC_PORTAL_NETWORK=mainnet` and `NEXT_PUBLIC_PI_SDK_SANDBOX=false`.
+- Pi Sandbox development app: use `NEXT_PUBLIC_PI_SDK_SANDBOX=true` only for a separately registered app opened in Pi Sandbox. Pi Sandbox is not the same as direct Pi Testnet.
 
-The public Pi SDK script is loaded from `https://sdk.minepi.com/pi-sdk.js`. Authentication requires Pi Browser and an app URL registered in the Pi Developer Portal.
+Keep Mainnet and Testnet Horizon origins fixed to the official hostnames shown in `.env.example`. The public Pi SDK script is loaded from `https://sdk.minepi.com/pi-sdk.js`. Authentication requires Pi Browser and an app URL registered in the Pi Developer Portal.
 
 ## Local development
 
@@ -35,4 +35,4 @@ npm run lint
 npm run build
 ```
 
-Use separate Sandbox and Production app registrations/URLs. Do not place any wallet secret or Server API Key in frontend variables.
+Use separate Mainnet and direct Testnet app registrations/URLs. Do not place any wallet secret or Server API Key in frontend variables.
