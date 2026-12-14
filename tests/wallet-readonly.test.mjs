@@ -45,5 +45,5 @@ test("read-only wallet endpoint accepts a POST body and disables all caching",()
  assert.ok(route.includes("export async function POST"));
  assert.ok(route.includes("await request.json()"));
  assert.ok(route.includes('Cache-Control": "private, no-store"'));
- assert.ok(!route.includes("searchParams.get(\\"address\\")"));
+ assert.ok(!route.includes("searchParams.get"));
 });
