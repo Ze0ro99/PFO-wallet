@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { formatPrivateValue } from "@/lib/privacy.mjs";
 import {
   Activity,
   ArrowUpRight,
   CircleAlert,
   CircleCheck,
+  Eye,
+  EyeOff,
   LockKeyhole,
   RefreshCw,
   ShieldCheck,
@@ -69,6 +72,7 @@ export default function WalletWorkspace() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [sdkReady, setSdkReady] = useState(false);
+  const [privacyHidden, setPrivacyHidden] = useState(true);
   const sdkInitialized = useRef(false);
 
   function initializePiSdk() {
@@ -266,27 +270,39 @@ export default function WalletWorkspace() {
           <div className="account-view">
             <div className="account-heading">
               <div><span className="eyebrow">{networkName(summary.network).toUpperCase()} · {summary.source}</span><h3>{summary.addressMasked}</h3></div>
-              <span className={"status-chip " + summary.status}>{summary.status === "connected" ? "Ledger available" : "Partial data"}</span>
+              <div className="account-actions">
+                <button
+                  type="button"
+                  className="privacy-toggle"
+                  aria-pressed={privacyHidden}
+                  aria-label={privacyHidden ? "Show wallet values for this session" : "Hide wallet values"}
+                  onClick={() => setPrivacyHidden(current => !current)}
+                >
+                  {privacyHidden ? <Eye size={15} /> : <EyeOff size={15} />}
+                  {privacyHidden ? "Show values" : "Hide values"}
+                </button>
+                <span className={"status-chip " + summary.status}>{summary.status === "connected" ? "Ledger available" : "Partial data"}</span>
+              </div>
             </div>
             <div className="metric-grid">
               <article className="metric-card featured">
                 <span className="metric-label">Native Pi balance</span>
-                <strong>{summary.nativeBalancePi ?? "Unavailable"}</strong>
+                <strong>{summary.nativeBalancePi === null ? "Unavailable" : formatPrivateValue(summary.nativeBalancePi, privacyHidden)}</strong>
                 <small>Pi · public Horizon record</small>
               </article>
               <article className="metric-card">
                 <span className="metric-label">Account sequence</span>
-                <strong>{summary.sequence ?? "—"}</strong>
+                <strong>{formatPrivateValue(summary.sequence, privacyHidden)}</strong>
                 <small>Ledger account metadata</small>
               </article>
               <article className="metric-card">
                 <span className="metric-label">Subentries</span>
-                <strong>{summary.subentryCount ?? "—"}</strong>
+                <strong>{formatPrivateValue(summary.subentryCount, privacyHidden)}</strong>
                 <small>Account structure</small>
               </article>
               <article className="metric-card">
                 <span className="metric-label">Last modified ledger</span>
-                <strong>{summary.lastModifiedLedger ?? "—"}</strong>
+                <strong>{formatPrivateValue(summary.lastModifiedLedger, privacyHidden)}</strong>
                 <small>Latest account change</small>
               </article>
             </div>
@@ -302,12 +318,12 @@ export default function WalletWorkspace() {
                   <div className="operation-row" key={(item.createdAt || "unknown") + "-" + index}>
                     <span className={"operation-icon " + item.direction}><ArrowUpRight size={17} /></span>
                     <div className="operation-main"><strong>{item.type.replaceAll("_", " ")}</strong><small>{item.direction.replaceAll("_", " ")} · {formatDate(item.createdAt)}</small></div>
-                    <div className="operation-value"><strong>{item.amountPi === null ? "—" : item.amountPi + " Pi"}</strong><small>{item.successful === null ? "Status unavailable" : item.successful ? "Successful" : "Unsuccessful"}</small></div>
+                    <div className="operation-value"><strong>{item.amountPi === null ? "—" : formatPrivateValue(item.amountPi, privacyHidden) + " Pi"}</strong><small>{item.successful === null ? "Status unavailable" : item.successful ? "Successful" : "Unsuccessful"}</small></div>
                   </div>
                 ))}
               </div>
             ) : <p className="empty-state">No recent operations were returned for this public account on the selected network.</p>}
-            <p className="privacy-note">{summary.privacy}</p>
+            <p className="privacy-note">Numeric balances and activity amounts are hidden by default. The display control lasts only for this page session and is not saved in browser storage. {summary.privacy}</p>
           </div>
         ) : (
           <div className="empty-state initial-state">

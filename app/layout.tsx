@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   title: "PFO Wallet | Foresight Paths",
   description: "Pi Browser-connected, read-only Pi account observer and internal PFO/PFOs wallet workspace.",
   applicationName: "Foresight Paths",
-  viewport: { width: "device-width", initialScale: 1, maximumScale: 1 }
+  viewport: { width: "device-width", initialScale: 1 }
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

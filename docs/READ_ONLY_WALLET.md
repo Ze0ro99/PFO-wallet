@@ -28,3 +28,10 @@ The connected Pi Wallet remains the user's signing interface. This portal only r
 - [Pi Client SDK reference](https://developers.minepi.com/docs/api-reference/SdkReference)
 - [Pi Platform API authentication and payment flow](https://developers.minepi.com/docs/api-reference/PlatformAPI)
 - [Pi payment guide](https://developers.minepi.com/docs/accept-payment/Payments)
+
+
+## In-session privacy display
+
+The Pi balance, account sequence, subentry count, last modified ledger and recent native-operation amounts are hidden by default after a public account lookup. The user can reveal or hide them for the current page session. This is presentation privacy only: it does not change public-ledger visibility or create an authentication boundary. The preference is held in React state and is not persisted to localStorage, sessionStorage or a database.
+
+The viewport permits browser zoom for accessibility. No transaction signing or payment capability is introduced.
