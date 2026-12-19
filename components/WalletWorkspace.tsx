@@ -53,6 +53,20 @@ declare global {
 const configuredNetwork: Network =
   process.env.NEXT_PUBLIC_PORTAL_NETWORK === "testnet" ? "testnet" : "mainnet";
 const sdkSandbox = process.env.NEXT_PUBLIC_PI_SDK_SANDBOX === "true";
+const testnetSsoEnabled =
+  configuredNetwork === "testnet" &&
+  process.env.NEXT_PUBLIC_PI_PORTAL_SSO_ENABLED === "true";
+const SSO_HOST_ORIGIN = "https://foresight-paths-observatory.vercel.app";
+const SSO_AUTHORIZE_URL =
+  SSO_HOST_ORIGIN + "/portals/sso/authorize?client_id=pfo-wallet-testnet&state=";
+
+function createPortalSsoState() {
+  const bytes = new Uint8Array(32);
+  window.crypto.getRandomValues(bytes);
+  let binary = "";
+  for (const value of bytes) binary += String.fromCharCode(value);
+  return window.btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+}
 
 function isPiPublicKey(value: unknown): value is string {
   return typeof value === "string" && /^G[A-Z2-7]{55}$/.test(value.trim());
@@ -97,6 +111,26 @@ export default function WalletWorkspace() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    if (!testnetSsoEnabled) return;
+    let active = true;
+    fetch("/api/auth/sso/session", { credentials: "same-origin", cache: "no-store" })
+      .then(async response => response.ok ? response.json() : null)
+      .then(async data => {
+        if (!active || !data?.authenticated || data.network !== "testnet"
+          || typeof data.user?.username !== "string"
+          || !isPiPublicKey(data.user?.walletAddress)) return;
+        setIdentity({ username: data.user.username, address: data.user.walletAddress });
+        setAddress(data.user.walletAddress);
+        await readPublicAccount("testnet", data.user.walletAddress);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+    // readPublicAccount is intentionally kept out of the dependency list; this
+    // bootstrap runs once for the already-established HttpOnly portal session.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   async function readPublicAccount(selectedNetwork: Network, publicAddress: string) {
     setLoading(true);
     setError("");
@@ -122,6 +156,68 @@ export default function WalletWorkspace() {
     }
   }
 
+  async function connectWithForesightTestnetSession() {
+    const state = createPortalSsoState();
+    const popup = window.open(
+      SSO_AUTHORIZE_URL + encodeURIComponent(state),
+      "foresight-pi-testnet-sso",
+      "popup=yes,width=520,height=680,resizable=yes,scrollbars=yes"
+    );
+    if (!popup) {
+      throw new Error("Allow the Pi sign-in popup, then select Continue with Foresight again.");
+    }
+
+    setNotice("Continue in the Foresight Pi sign-in window. Your Pi access token stays on the host.");
+    const messagePromise = new Promise<{ code: string; state: string }>((resolve, reject) => {
+      const finish = () => {
+        window.removeEventListener("message", onMessage);
+        window.clearTimeout(timeout);
+      };
+      const onMessage = (event: MessageEvent) => {
+        if (event.origin !== SSO_HOST_ORIGIN || event.source !== popup) return;
+        const data = event.data as { type?: string; code?: string; state?: string; network?: string } | null;
+        if (data?.type !== "PI_PORTAL_SSO_CODE" || data.state !== state || data.network !== "testnet"
+          || typeof data.code !== "string" || !/^[A-Za-z0-9_-]{40,64}$/.test(data.code)) return;
+        finish();
+        resolve({ code: data.code, state: data.state });
+      };
+      const timeout = window.setTimeout(() => {
+        finish();
+        if (!popup.closed) popup.close();
+        reject(new Error("Foresight Pi sign-in timed out. Close the window and retry."));
+      }, 90_000);
+      window.addEventListener("message", onMessage);
+    });
+
+    try {
+      popup.focus();
+      const handoff = await messagePromise;
+      if (!popup.closed) popup.close();
+      const response = await fetch("/api/auth/sso/redeem", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(handoff),
+        cache: "no-store",
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload?.authenticated || !isPiPublicKey(payload?.user?.walletAddress)) {
+        throw new Error(payload?.error || "The Foresight Testnet session could not be established.");
+      }
+      const user = {
+        username: typeof payload.user.username === "string" ? payload.user.username : "Pioneer",
+        address: payload.user.walletAddress,
+      };
+      setIdentity(user);
+      setAddress(user.address);
+      setNotice("Connected through your existing Foresight Pi Testnet session. The wallet remains read-only.");
+      await readPublicAccount("testnet", user.address);
+    } catch (error) {
+      if (!popup.closed) popup.close();
+      throw error;
+    }
+  }
+
   async function connectPiAccount() {
     setConnecting(true);
     setError("");
@@ -133,6 +229,10 @@ export default function WalletWorkspace() {
             networkName(configuredNetwork) +
             ". Select that network to connect, or enter a public address for the other network."
         );
+      }
+      if (testnetSsoEnabled && network === "testnet") {
+        await connectWithForesightTestnetSession();
+        return;
       }
       const pi = initializePiSdk();
       const auth = await pi.authenticate(["username", "wallet_address"], () => {
@@ -153,6 +253,28 @@ export default function WalletWorkspace() {
     } finally {
       setConnecting(false);
     }
+  }
+
+  async function disconnectAccount() {
+    if (testnetSsoEnabled && network === "testnet") {
+      try {
+        const response = await fetch("/api/auth/sso/session", {
+          method: "DELETE",
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+        if (!response.ok) {
+          throw new Error("The central Foresight session could not be revoked. Retry disconnect when the host is available.");
+        }
+      } catch (error) {
+        setError(error instanceof Error ? error.message : "The central session could not be revoked.");
+        return;
+      }
+    }
+    setIdentity(null);
+    setAddress("");
+    setResult(null);
+    setNotice("Pi account disconnected from this page.");
   }
 
   function handleNetworkChange(nextNetwork: Network) {
@@ -199,7 +321,7 @@ export default function WalletWorkspace() {
           <p>Connect through the official Pi Browser SDK to inspect your public Pi account on the selected network. Your keys and wallet credentials never enter this app.</p>
           <div className="hero-actions">
             <button className="button-primary" onClick={connectPiAccount} disabled={connecting || loading || network !== configuredNetwork}>
-              <Wallet size={17} /> {connecting ? "Connecting to Pi…" : "Connect Pi account"}
+              <Wallet size={17} /> {connecting ? "Connecting to Pi…" : testnetSsoEnabled && network === "testnet" ? "Continue with Foresight Pi session" : "Connect Pi account"}
             </button>
             <span className="sdk-note">{sdkSandbox ? "Pi SDK sandbox mode" : "Pi SDK production mode"}</span>
           </div>
@@ -235,7 +357,7 @@ export default function WalletWorkspace() {
           <div className="connected-identity">
             <span className="identity-icon"><CircleCheck size={17} /></span>
             <div><strong>{identity.username}</strong><small>Connected in Pi Browser · public address permission</small></div>
-            <button className="text-button" onClick={() => { setIdentity(null); setAddress(""); setResult(null); setNotice("Pi account disconnected from this page."); }}>Disconnect</button>
+            <button className="text-button" onClick={() => { void disconnectAccount(); }}>Disconnect</button>
           </div>
         )}
 
