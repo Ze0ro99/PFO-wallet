@@ -25,6 +25,6 @@ export async function callPiPortalSsoHost(
 }
 
 export function isSameWalletPortalOrigin(req: NextRequest) {
-  return req.headers.get('origin') === req.nextUrl.origin
-    && req.nextUrl.origin === 'https://pfo-wallet-testnet-portal.vercel.app';
+  const origin = req.headers.get('origin');
+  return Boolean(origin && origin === req.nextUrl.origin);
 }
