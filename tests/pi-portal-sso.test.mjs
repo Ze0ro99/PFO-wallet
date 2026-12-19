@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateKeyPairSync } from 'node:crypto';
+import { generateKeyPairSync, sign } from 'node:crypto';
 import { createWalletSsoState, sealWalletSsoSession, openWalletSsoSession, verifyWalletSsoAssertion, isWalletSsoUuid } from '../lib/pi-portal-sso.mjs';
 
 const walletAddress = 'G' + 'A'.repeat(55);
@@ -26,7 +26,6 @@ test('wallet rejects invalid Ed25519 issuer signatures and network/audience mism
   const b64=v=>Buffer.from(JSON.stringify(v)).toString('base64url');
   const h=b64({alg:'EdDSA',typ:'JWT',kid:'pi-testnet-portal-sso-1'});
   const p=b64({iss:'https://foresight-paths-observatory.vercel.app',aud:'pfo-wallet-testnet',sub:'uid',psid:'123e4567-e89b-42d3-a456-426614174000',network:'testnet',username:'pioneer',wallet_address:walletAddress,scope:['username','wallet_address'],iat:seconds,exp:seconds+60,jti:'123e4567-e89b-42d3-a456-426614174001'});
-  const {sign}=await import('node:crypto');
   const token=h+'.'+p+'.'+sign(null,Buffer.from(h+'.'+p),privateKey).toString('base64url');
   const pem=publicKey.export({type:'spki',format:'pem'});
   assert.ok(verifyWalletSsoAssertion(token,pem,now+1000));
