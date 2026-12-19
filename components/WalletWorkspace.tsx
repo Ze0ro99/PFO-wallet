@@ -65,7 +65,7 @@ function createPortalSsoState() {
   window.crypto.getRandomValues(bytes);
   let binary = "";
   for (const value of bytes) binary += String.fromCharCode(value);
-  return window.btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+  return window.btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 }
 
 function isPiPublicKey(value: unknown): value is string {
