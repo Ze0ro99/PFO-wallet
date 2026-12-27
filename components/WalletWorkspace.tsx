@@ -53,6 +53,8 @@ declare global {
 const configuredNetwork: Network =
   process.env.NEXT_PUBLIC_PORTAL_NETWORK === "testnet" ? "testnet" : "mainnet";
 const sdkSandbox = process.env.NEXT_PUBLIC_PI_SDK_SANDBOX === "true";
+const testnetSsoEnabled = process.env.NEXT_PUBLIC_PORTAL_NETWORK === "testnet" && process.env.NEXT_PUBLIC_PI_PORTAL_SSO_ENABLED === "true";
+const hostOrigin = "https://foresight-paths-observatory.vercel.app";
 
 function isPiPublicKey(value: unknown): value is string {
   return typeof value === "string" && /^G[A-Z2-7]{55}$/.test(value.trim());
@@ -122,11 +124,53 @@ export default function WalletWorkspace() {
     }
   }
 
+  async function connectViaHostSso() {
+    if (network !== "testnet" || !testnetSsoEnabled) throw new Error("Unified Pi sign-in is available only in the enabled Testnet pilot.");
+    const bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    const state = Array.from(bytes, (value) => value.toString(16).padStart(2, "0")).join("");
+    const authorize = hostOrigin + "/portals/sso/authorize?client_id=pfo-wallet-testnet&state=" + encodeURIComponent(state);
+    const popup = window.open(authorize, "foresight-pi-sso", "popup,width=520,height=680");
+    if (!popup) throw new Error("Allow the Pi sign-in popup, then try again.");
+    const message = await new Promise<{ code: string; state: string }>((resolve, reject) => {
+      const timeout = window.setTimeout(() => {
+        window.removeEventListener("message", onMessage);
+        reject(new Error("Pi sign-in timed out. Return to the wallet and retry."));
+      }, 120000);
+      const onMessage = (event: MessageEvent) => {
+        if (event.origin !== hostOrigin || event.source !== popup || event.data?.type !== "PI_PORTAL_SSO_CODE") return;
+        if (event.data.network !== "testnet" || event.data.state !== state || typeof event.data.code !== "string") return;
+        window.clearTimeout(timeout);
+        window.removeEventListener("message", onMessage);
+        resolve({ code: event.data.code, state: event.data.state });
+      };
+      window.addEventListener("message", onMessage);
+    });
+    const response = await fetch("/api/sso", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(message),
+      credentials: "same-origin",
+      cache: "no-store"
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok || !payload?.authenticated || !isPiPublicKey(payload?.user?.address)) {
+      throw new Error(payload?.error || "The Testnet host could not establish the wallet session.");
+    }
+    setIdentity({ username: payload.user.username || "Pioneer", address: payload.user.address });
+    setAddress(payload.user.address);
+    await readPublicAccount("testnet", payload.user.address);
+  }
+
   async function connectPiAccount() {
     setConnecting(true);
     setError("");
     setNotice("");
     try {
+      if (testnetSsoEnabled && network === "testnet") {
+        await connectViaHostSso();
+        return;
+      }
       if (network !== configuredNetwork) {
         throw new Error(
           "Pi SDK authentication is configured for " +

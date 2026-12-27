@@ -36,3 +36,8 @@ npm run build
 ```
 
 Use separate Mainnet and direct Testnet app registrations/URLs. Do not place any wallet secret or Server API Key in frontend variables.
+
+
+## Optional Testnet single-session pilot
+
+PFO Wallet can consume a host-issued, one-use Testnet Pi session handoff from the Foresight host. The feature is disabled by default and requires server-only client, session and Ed25519 public-key configuration. It never receives a Pi access token, never signs or submits payments, and checks central revocation on session reads. The standalone Pi SDK connection remains available while the pilot is disabled.
