@@ -38,5 +38,5 @@ test('wallet SSO code remains gated to Testnet and no Pi SDK fallback is added',
  assert.match(route,/NEXT_PUBLIC_PORTAL_NETWORK !== 'testnet'/);
  assert.match(route,/PI_PORTAL_SSO_ENABLED !== 'true'/);
  assert.match(route,/verifyWalletSsoAssertion/);
- assert.match(route,/pi_portal_sso/introspect/);
+ assert.ok(route.includes('/api/portals/sso/introspect'));
 });
